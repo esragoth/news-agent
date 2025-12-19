@@ -36,3 +36,4 @@ def get_settings() -> Settings:
     load_dotenv()
     return Settings()
 
+

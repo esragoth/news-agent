@@ -44,3 +44,4 @@ async def shutdown_event():
     """Application shutdown event handler."""
     print(f"Shutting down {settings.app_name}")
 
+
