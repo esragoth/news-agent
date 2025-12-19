@@ -1,21 +1,12 @@
 from dotenv import load_dotenv
 load_dotenv()
-from typing import Optional, Dict, Any
+from typing import Optional
 import time
 import requests
-import boto3
-from botocore.exceptions import ClientError
-from datetime import datetime, timedelta
 import json
-from app.utils import db_ops 
 import urllib.request
 import urllib.parse
 import ssl
-import os
-import random
-from app.utils import firebase_ops
-from app.utils import media_downloader
-from app.utils import apify_api
 from pydantic_ai import Tool
 from logger.core import get_logger
 
