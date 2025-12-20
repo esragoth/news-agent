@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # API settings
     api_prefix: str = "/api/v1"
 
+    # Apify settings
+    apify_api_token: Optional[str] = None
+
     class Config:
         """Pydantic configuration."""
 

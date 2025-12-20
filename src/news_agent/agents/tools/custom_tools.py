@@ -1,12 +1,15 @@
 from dotenv import load_dotenv
 load_dotenv()
 from typing import Optional
+from datetime import datetime, date
 import time
 import requests
 import json
 import urllib.request
 import urllib.parse
 import ssl
+import os
+from apify_client import ApifyClient
 from pydantic_ai import Tool
 from logger.core import get_logger
 
@@ -247,5 +250,121 @@ read_webpage_tool = Tool(
     name="read_webpage",
     description="Read webpage content using Jina Reader API. Extracts the text content from any webpage URL.",
     function=read_webpage
+)
+
+def scrape_google_news(
+    query: str,
+    max_items: Optional[int] = 100,
+    country: Optional[str] = None,
+    language: Optional[str] = None,
+    start_date: Optional[str] = None
+) -> str:
+    """
+    Scrape Google News articles using Apify's Google News Scraper actor.
+    
+    Args:
+        query: The search query string for Google News
+        max_items: Maximum number of articles to retrieve (minimum: 100, default: 100)
+        country: Country code for localization (e.g., "us", "uk", "ca")
+        language: Language code (e.g., "en", "es", "fr")
+        start_date: Start date for filtering articles in YYYY-MM-DD format (e.g., "2025-12-01").
+                    End date is always today. If not provided, no date filtering is applied.
+        
+    Returns:
+        str: JSON-formatted string containing structured article data with fields:
+             title, url, source, date, snippet, thumbnail, etc.
+             
+    Raises:
+        Exception: If there is an error with the Apify API or missing API token
+    """
+    # Get API token from environment (check both APIFY_API_TOKEN and APIFY_API_KEY)
+    apify_api_token = os.getenv("APIFY_API_TOKEN") or os.getenv("APIFY_API_KEY")
+    if not apify_api_token:
+        error_msg = "APIFY_API_TOKEN or APIFY_API_KEY environment variable is required. Please set it in your .env file."
+        logger.error(error_msg)
+        return json.dumps({"error": error_msg})
+    
+    try:
+        # Initialize Apify client
+        client = ApifyClient(apify_api_token)
+        
+        # Build input parameters
+        # Apify actor requires maxItems >= 100, so enforce minimum
+        effective_max_items = max(max_items or 100, 100)
+        run_input = {
+            "query": query,
+            "maxItems": effective_max_items
+        }
+        
+        # Add optional parameters if provided
+        if country:
+            run_input["country"] = country
+        if language:
+            run_input["language"] = language
+        
+        # Handle date range: start_date to today
+        if start_date:
+            # Validate and format start_date
+            try:
+                # Try to parse the date string
+                if isinstance(start_date, str):
+                    parsed_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+                elif isinstance(start_date, date):
+                    parsed_date = start_date
+                else:
+                    raise ValueError("start_date must be a string in YYYY-MM-DD format or a date object")
+                
+                # Format as YYYY-MM-DD
+                date_from = parsed_date.strftime("%Y-%m-%d")
+                date_to = datetime.now().date().strftime("%Y-%m-%d")
+                
+                run_input["dateFrom"] = date_from
+                run_input["dateTo"] = date_to
+                
+                logger.info(f"Filtering articles from {date_from} to {date_to}")
+            except ValueError as e:
+                error_msg = f"Invalid start_date format: {str(e)}. Expected YYYY-MM-DD format (e.g., '2025-12-01')."
+                logger.error(error_msg)
+                return json.dumps({"error": error_msg})
+        
+        logger.info(f"Starting Google News scrape for query: '{query}' with max_items={max_items}")
+        
+        # Run the actor (actor ID: 6vAxbA15R5J4uLKZ0)
+        run = client.actor("6vAxbA15R5J4uLKZ0").call(run_input=run_input)
+        
+        logger.info(f"Apify actor run completed. Run ID: {run.get('id')}")
+        
+        # Get dataset items
+        dataset = client.dataset(run["defaultDatasetId"])
+        articles = []
+        
+        for item in dataset.iterate_items():
+            articles.append(item)
+        
+        logger.info(f"Retrieved {len(articles)} articles from Google News")
+        
+        # Format results as JSON string
+        result = {
+            "query": query,
+            "total_articles": len(articles),
+            "articles": articles
+        }
+        
+        return json.dumps(result, indent=2, ensure_ascii=False)
+        
+    except Exception as e:
+        error_msg = f"Error scraping Google News: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return json.dumps({"error": error_msg})
+
+scrape_google_news_tool = Tool(
+    name="scrape_google_news",
+    description=(
+        "Scrape Google News articles using Apify's Google News Scraper. "
+        "Returns structured JSON data with article details including title, url, source, date, snippet, and thumbnail. "
+        "Supports filtering by country, language, and date range. "
+        "Use start_date parameter (YYYY-MM-DD format) to filter articles from a specific date to today."
+    ),
+    function=scrape_google_news
 )
 
