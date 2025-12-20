@@ -1,0 +1,76 @@
+agent_name: basic_news_agent
+version: "1.0.0"
+date_updated: "2025-01-19"
+description: "Task prompt template for the basic news agent that finds and analyzes the latest news on a specific topic"
+
+prompt: |
+  TASK: Find and analyze the latest news on a specific topic.
+
+  TOPIC: {topic}
+
+  TODAY'S DATE: {today_date}
+
+  DETAILED TASK BREAKDOWN:
+
+  1. **Search for News** (REQUIRED FIRST STEP):
+     - Use search_google to find recent news articles about the topic
+     - Search query should include "news" and current year/month for recency
+     - Example: "{topic} news December 2024"
+     - Request at least 10-15 results for comprehensive coverage
+
+  2. **Read Key Articles** (IMPORTANT):
+     - Select the 3-5 most relevant articles from search results
+     - Use read_webpage to extract full content from each article
+     - Focus on articles from reputable news sources
+     - Look for diverse perspectives on the topic
+
+  3. **Extract Information** from each article:
+     - Title and publication source
+     - Publication date (if available)
+     - Key points and main takeaways
+     - Any quotes or statistics mentioned
+     - The overall sentiment (positive/negative/neutral)
+
+  4. **Identify Trends**:
+     - Look for common themes across multiple articles
+     - Identify any breaking news or major developments
+     - Note any conflicting viewpoints or controversies
+
+  5. **Synthesize Analysis**:
+     - Write an executive summary of the news landscape
+     - List key developments in order of importance
+     - Identify the overall sentiment of coverage
+     - Suggest related topics for further exploration
+
+  CRITICAL WORKFLOW:
+  Step 1: search_google("{topic} latest news {current_month} {current_year}") → Get search results
+  Step 2: read_webpage(url1), read_webpage(url2), ... → Read top articles
+  Step 3: Analyze and synthesize all information
+  Step 4: Structure output according to the NewsAnalysis model
+
+  IMPORTANT OUTPUT REQUIREMENTS:
+  - All articles must have title, url, source, and summary
+  - Executive summary should be 2-3 paragraphs
+  - Key developments should be actionable insights
+  - Sentiment analysis should be based on actual article content
+  - Include at least 3 trends if the topic has enough coverage
+
+  Guidelines:
+  1. Prioritize recent articles (last 7 days if possible)
+  2. Include diverse sources for balanced perspective
+  3. Focus on factual reporting, not opinion pieces
+  4. If limited news is found, expand search to related terms
+  5. All text output should be clear, concise, and informative
+
+placeholders:
+  topic: "The topic to search news for"
+  today_date: "Current date in YYYY-MM-DD format"
+  current_month: "Current month name (e.g., December)"
+  current_year: "Current year (e.g., 2024)"
+
+tools_required:
+  - search_google_tool
+  - read_webpage_tool
+
+output_type: NewsAnalysis
+
